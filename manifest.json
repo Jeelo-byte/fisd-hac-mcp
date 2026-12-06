@@ -1,0 +1,51 @@
+{
+  "manifest_version": "0.2",
+  "name": "fisd-hac-mcp",
+  "display_name": "Frisco ISD HAC MCP",
+  "version": "0.1.0",
+  "description": "Local-first AI-first MCP server for Frisco ISD Home Access Center (grades, assignment updates, missing work, A/B schedule, attendance, GPA, and AOL grade simulator).",
+  "long_description": "Connects your AI assistant directly to Frisco ISD Home Access Center (hac.friscoisd.org) from your local machine or personal agent VM with zero third-party API dependency. Includes encrypted local baselines for tracking newly posted grades and missing assignments, FISD AOL/PCL domain logic, fuzzy course matching, deterministic what-if grade simulation, WeekView A/B day schedule, and attendance summaries.",
+  "author": {
+    "name": "Jeelo-byte",
+    "url": "https://github.com/Jeelo-byte/fisd-hac-mcp"
+  },
+  "homepage": "https://github.com/Jeelo-byte/fisd-hac-mcp",
+  "documentation": "https://github.com/Jeelo-byte/fisd-hac-mcp/blob/master/README.md",
+  "support": "https://github.com/Jeelo-byte/fisd-hac-mcp/issues",
+  "license": "MIT",
+  "keywords": ["frisco-isd", "fisd", "hac", "grades", "mcp", "education"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/cli.js", "serve"],
+      "env": {
+        "HAC_USERNAME": "${user_config.hac_username}",
+        "HAC_PASSWORD": "${user_config.hac_password}"
+      }
+    }
+  },
+  "user_config": {
+    "hac_username": {
+      "type": "string",
+      "title": "Frisco ISD HAC Student ID / Username",
+      "description": "Your Frisco ISD Home Access Center login username.",
+      "required": true
+    },
+    "hac_password": {
+      "type": "string",
+      "title": "Frisco ISD HAC Password",
+      "description": "Your Frisco ISD Home Access Center password. Stored in your client keychain and sent only directly to hac.friscoisd.org.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}
