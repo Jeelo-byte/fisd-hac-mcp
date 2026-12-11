@@ -146,6 +146,7 @@ Every MCP tool has a 1:1 CLI subcommand supporting Markdown (default) or `--json
 
 ```bash
 fisd-hac-mcp login                                     # Verify & save AES-256-GCM encrypted creds
+fisd-hac-mcp key                                       # Print the storage encryption key (hex) for reuse on another host
 fisd-hac-mcp doctor                                    # Verify credentials and live HAC connectivity
 fisd-hac-mcp logout --clear-cache                      # Remove stored encrypted creds and baselines
 
@@ -181,8 +182,10 @@ AI Agent (Meta Muse / Claude / Cursor / Codex)
 - **Credential Precedence:** `HAC_USERNAME` / `HAC_PASSWORD` env vars → `.env.local` / `.env` / `~/.fisd-hac-mcp/.env` → encrypted `~/.fisd-hac-mcp/credentials.enc`.
 - **No Plaintext Secrets at Rest:** `fisd-hac-mcp login` encrypts credentials with AES-256-GCM using a local 256-bit random key.
 - **No Password Tool Args:** None of the 7 MCP tools accept usernames or passwords.
+- **Using the same store on another machine or agent host:** the encryption key is created on the machine where `login` first ran and lives in `~/.fisd-hac-mcp/.key` — it does not travel with the encrypted files. To run the server somewhere else (a VM, another laptop, or an agent host like Muse), copy the key there as `FISD_HAC_KEY` (64-char hex), e.g. `FISD_HAC_KEY=$(cat ~/.fisd-hac-mcp/.key)` or `fisd-hac-mcp key`, and set it in the MCP client `env` block alongside `HAC_USERNAME` / `HAC_PASSWORD`. The env key takes precedence over the `.key` file, is never written to disk, and decrypts the exact same store — the encryption format is unchanged (AES-256-GCM, `v1:iv:tag:ciphertext`). If encrypted files exist but no key can be found, the server refuses to generate a new one (that would orphan the existing files) and tells you how to provide the key instead.
 - **Environment Overrides:**
   - `FISD_HAC_HOME` — customize the storage directory (default `~/.fisd-hac-mcp`)
+  - `FISD_HAC_KEY` — 64-char hex storage encryption key (see above)
   - `HAC_CACHE_TTL_SECONDS` — in-memory cache TTL in seconds (default `180`)
 
 ---

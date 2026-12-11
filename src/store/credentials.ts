@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { decryptJson, encryptJson, ensureStorageDir, getOrCreateKey, getStorageDir } from "./crypto.js";
+import { decryptJson, encryptJson, ensureStorageDir, getOrCreateKey, getStorageDir, isMissingKeyError } from "./crypto.js";
 
 export type CredentialSource = "env" | "dotenv" | "encrypted_store";
 
@@ -106,6 +106,10 @@ export function loadCredentials(storageDir?: string): HacCredentials | null {
     }
     return { username, password, source: "encrypted_store" };
   } catch (error) {
+    // A missing key is actionable on its own — don't bury it under the
+    // generic "re-run login" advice (login with a fresh key would orphan
+    // the existing encrypted files).
+    if (isMissingKeyError(error)) throw error;
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(
       `Failed to decrypt stored HAC credentials at ${encPath} (${message}). Re-run \`fisd-hac-mcp login\` to overwrite them.`,

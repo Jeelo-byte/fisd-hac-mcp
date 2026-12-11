@@ -28,6 +28,7 @@ Guide for AI agents (Meta Muse, Claude Code, Codex, Cursor, etc.) interacting wi
 - NEVER print passwords to stdout, logs, or chat transcripts.
 - Use `fisd-hac-mcp login` (or secure prompt + `--password-stdin`) to store credentials encrypted locally.
 - In MCP `stdio` mode, `stdout` is reserved exclusively for JSON-RPC frames.
+- The storage key (`.key`, 256-bit) is created on the machine where `login` first ran. To use the same encrypted store on another machine or agent host (Muse VM, Claude Code, Cursor, ...), set `FISD_HAC_KEY` (64-char hex, from `fisd-hac-mcp key` on the original machine) in the MCP client `env` block alongside `HAC_USERNAME`/`HAC_PASSWORD`. Env keys take precedence over the `.key` file and are never written to disk. If encrypted files exist but no key is available, the server errors instead of minting a new key — that would orphan the existing files.
 
 ## Frisco ISD Domain Essentials
 - **AOL (Assessment of Learning)** drives course averages; **PCL (Progress Check for Learning)** is formative.

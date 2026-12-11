@@ -39,7 +39,7 @@ import {
   loadCredentials,
   saveEncryptedCredentials,
 } from "./store/credentials.js";
-import { getStorageDir } from "./store/crypto.js";
+import { getKeySource, getOrCreateKey, getStorageDir } from "./store/crypto.js";
 
 function printHelp(): void {
   process.stdout.write(`fisd-hac-mcp v${SERVER_VERSION} — Local-first MCP server & CLI for Frisco ISD HAC
@@ -48,6 +48,7 @@ Usage:
   fisd-hac-mcp [serve | --stdio]       Start MCP server over stdio (default)
   fisd-hac-mcp login [--username ID]   Verify HAC login & save encrypted credentials
   fisd-hac-mcp logout [--clear-cache]  Remove saved encrypted credentials
+  fisd-hac-mcp key                     Print the storage encryption key (hex) so it can be reused on another machine/agent host
   fisd-hac-mcp doctor                  Check credentials and live HAC connectivity
 
 Direct Tool Commands (useful for scripts & AI VM workflows):
@@ -92,6 +93,17 @@ Global Options:
 Credentials:
   Run \`fisd-hac-mcp login\` (stores AES-256-GCM encrypted creds in ~/.fisd-hac-mcp/)
   or set HAC_USERNAME and HAC_PASSWORD in environment / .env.local.
+
+Encryption key (for using the same store on another machine or agent host):
+  The store is encrypted with a 256-bit key that lives in ~/.fisd-hac-mcp/.key
+  on the machine where login first ran. To use the same encrypted store
+  elsewhere (Muse VM, Claude Code, Cursor, ...), copy the key there with:
+    FISD_HAC_KEY=$(cat ~/.fisd-hac-mcp/.key)   # or: fisd-hac-mcp key
+  then set FISD_HAC_KEY in the MCP client env block alongside HAC_USERNAME
+  and HAC_PASSWORD. The server never writes an env-provided key to disk.
+  If encrypted files exist but no key can be found, the server refuses to
+  generate a new one (that would orphan the existing files) and tells you
+  how to provide the key instead.
 `);
 }
 
@@ -333,6 +345,17 @@ async function cmdLogin(parsed: ParsedFlags): Promise<number> {
   return 0;
 }
 
+function cmdKey(): number {
+  const storageDir = getStorageDir();
+  const key = getOrCreateKey(storageDir);
+  process.stderr.write(
+    "WARNING: this key decrypts your stored HAC credentials and grade history. " +
+      "Treat it like a password — put it in the MCP client env block, never in chat, logs, or a shared file.\n",
+  );
+  process.stdout.write(`${key.toString("hex")}\n`);
+  return 0;
+}
+
 function cmdLogout(parsed: ParsedFlags): number {
   const removedCreds = clearEncryptedCredentials();
   const clearCache = parsed.booleans.has("clear-cache");
@@ -354,6 +377,16 @@ async function cmdDoctor(): Promise<number> {
   const storageDir = getStorageDir();
   process.stdout.write(`Node.js: ${process.version}\n`);
   process.stdout.write(`Storage directory: ${storageDir}\n`);
+  const keySource = getKeySource(storageDir);
+  process.stdout.write(
+    `Encryption key: ${
+      keySource === "env"
+        ? "from FISD_HAC_KEY"
+        : keySource === "file"
+          ? "from .key file"
+          : "not configured (will be created on first login)"
+    }\n`,
+  );
 
   const creds = loadCredentials();
   if (!creds) {
@@ -535,6 +568,11 @@ async function main(): Promise<void> {
 
   if (first === "logout") {
     process.exitCode = cmdLogout(parsed);
+    return;
+  }
+
+  if (first === "key") {
+    process.exitCode = cmdKey();
     return;
   }
 
