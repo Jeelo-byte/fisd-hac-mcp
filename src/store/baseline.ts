@@ -8,6 +8,7 @@ import {
   ensureStorageDir,
   getOrCreateKey,
   getStorageDir,
+  isMissingKeyError,
 } from "./crypto.js";
 
 export type GradeBaseline = {
@@ -34,7 +35,10 @@ export function loadBaseline(username: string, storageDir?: string): GradeBaseli
       return null;
     }
     return parsed;
-  } catch {
+  } catch (error) {
+    // A missing key is actionable on its own — surface it instead of
+    // silently treating the baseline as absent.
+    if (isMissingKeyError(error)) throw error;
     return null;
   }
 }
